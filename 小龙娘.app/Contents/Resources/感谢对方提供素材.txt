@@ -9,6 +9,9 @@ https://space.bilibili.com/4168597
 等待回复和检查结果使用原图集的 waiting、review 动画及逐帧时长。
 本桌宠沿用社区动作素材，并以其中的龙娘为参考，使用图像生成工具新增了怀抱紫色小键盘的八帧交替敲键动画，并基于社区挥手、跳跃原帧制作动作过渡。独立 Mac 应用及 Codex 状态联动由本项目制作。
 
+本项目另以社区龙娘形象为参考制作了翻书、伸懒腰和抱尾打盹动作及本地中文台词。闲时互动设计参考 PC2005-cloud/dsh-pet 大肥鱼桌宠。
+https://github.com/PC2005-cloud/dsh-pet
+
 原仓库署名说明
 https://github.com/tqlearning/ai-girl-chatgpt-pets/blob/3afe14603b40e24c75e87e097cbfee1bfc10290d/ATTRIBUTION.md
 

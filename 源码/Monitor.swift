@@ -103,6 +103,7 @@ private struct Cursor {
 struct Activity {
     var clip = "idle"
     var count = 0
+    var began = false
     var ending: TurnKind?
     var status = "等待 Codex"
 }
@@ -185,6 +186,7 @@ final class SessionMonitor {
     func poll(host: Date?, now: Date = Date(), changed: Set<URL>? = nil) -> Activity {
         if host != hostLaunch { files.removeAll(); previous = nil; hostLaunch = host }
         guard let launch = host else { return Activity(status: "Codex 已退出 · 桌宠待机") }
+        let wasWorking = files.values.contains { $0.active != nil }
         let cutoff = previous
         previous = now
         var latest: TurnEvent?
@@ -284,7 +286,7 @@ final class SessionMonitor {
         let count = active.count
         let clip = active.contains { $0.clip == "waiting" } ? "waiting" : active.contains { $0.clip == "review" } ? "review" : count > 0 ? "typing" : "idle"
         let label = clip == "waiting" ? "等你回复" : clip == "review" ? "检查结果" : "工作中"
-        return Activity(clip: clip, count: count, ending: count == 0 ? latest?.kind : nil,
+        return Activity(clip: clip, count: count, began: cutoff != nil && !wasWorking && count > 0, ending: count == 0 ? latest?.kind : nil,
                         status: count > 0 ? "Codex \(label) · \(count) 个任务" : readError ? "部分会话暂不可读" : "Codex 已连接 · 待机")
     }
 }

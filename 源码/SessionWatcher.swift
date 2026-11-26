@@ -41,7 +41,7 @@ final class SessionWatcher {
         var a = monitor.poll(host: host, changed: changed)
         followOpenWriters()
         if host != nil && stream == nil { a.status = "会话监听未连接" }
-        guard a.status != previousStatus || a.ending != nil else { return }
+        guard a.status != previousStatus || a.began || a.ending != nil else { return }
         previousStatus = a.status
         let epoch = generation
         DispatchQueue.main.async { [weak self] in self?.deliver?(a, epoch) }

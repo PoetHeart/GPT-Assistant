@@ -2,6 +2,7 @@ import AppKit
 
 final class PetView: NSView {
     var tap: (() -> Void)?
+    var dragStarted: (() -> Void)?
     var moved: (() -> Void)?
     private var start = NSPoint.zero
     private var origin = NSPoint.zero
@@ -15,7 +16,7 @@ final class PetView: NSView {
     override func mouseDragged(with event: NSEvent) {
         let p = NSEvent.mouseLocation
         let dx = p.x - start.x, dy = p.y - start.y
-        if hypot(dx,dy) > 3 { dragging = true }
+        if !dragging && hypot(dx,dy) > 3 { dragging = true; dragStarted?() }
         if dragging { window?.setFrameOrigin(NSPoint(x: origin.x + dx, y: origin.y + dy)) }
     }
     override func mouseUp(with event: NSEvent) {
@@ -37,6 +38,10 @@ final class Companion: NSObject, NSApplicationDelegate {
     var panel: NSPanel!
     var statusItem: NSStatusItem!
     var currentClip = "idle"
+    let life = IdleLife()
+    let speech = SpeechBubble()
+    let gestures = NSMenuItem(title: "闲时小动作", action: nil, keyEquivalent: "")
+    let bubbles = NSMenuItem(title: "对话气泡", action: nil, keyEquivalent: "")
     var motion: Motion!
     let watcher = SessionWatcher(root: sessions)
     var login: LoginItem!
@@ -72,8 +77,29 @@ final class Companion: NSObject, NSApplicationDelegate {
         pet.frame = NSRect(origin: .zero, size: size)
         artwork.frame = pet.bounds
         motion.resting = { [weak self] in self?.currentClip ?? "idle" }
-        pet.tap = { [weak self] in self?.motion.play("waving") }
-        pet.moved = { [weak self] in self?.settlePosition() }
+        UserDefaults.standard.register(defaults: ["idleGestures": true, "dialogueBubbles": true])
+        gestures.state = UserDefaults.standard.bool(forKey: "idleGestures") ? .on : .off
+        bubbles.state = UserDefaults.standard.bool(forKey: "dialogueBubbles") ? .on : .off
+        motion.idleOpportunity = { [weak self] in
+            guard let self else { return nil }
+            let action = self.gestures.state == .on ? self.life.nextAction() : "idle"
+            if self.bubbles.state == .on, let line = self.life.proactiveLine(for: action) {
+                self.speech.show(line, above: self.panel)
+            }
+            return action == "idle" ? nil : action
+        }
+        pet.tap = { [weak self] in
+            guard let self, !self.motion.suspended else { return }
+            if self.bubbles.state == .on {
+                self.speech.show(self.life.reply(to: self.motion.name), above: self.panel)
+            }
+            self.motion.play("waving")
+        }
+        pet.dragStarted = { [weak self] in self?.pause("drag", true) }
+        pet.moved = { [weak self] in
+            self?.settlePosition()
+            self?.pause("drag", false)
+        }
         pet.setAccessibilityLabel("GPT 小龙娘")
         panel.contentView = pet
         if let remembered = UserDefaults.standard.string(forKey: "position") {
@@ -94,6 +120,12 @@ final class Companion: NSObject, NSApplicationDelegate {
         visibility.action = #selector(toggle)
         visibility.title = "隐藏小龙娘"
         menu.addItem(visibility)
+        for item in [gestures, bubbles] {
+            item.target = self
+            item.action = #selector(toggleLife(_:))
+            menu.addItem(item)
+        }
+        motion.lifeEnabled = gestures.state == .on || bubbles.state == .on
         login = LoginItem()
         login.add(to: menu)
         menu.addItem(.separator())
@@ -112,8 +144,19 @@ final class Companion: NSObject, NSApplicationDelegate {
             self.currentClip = activity.clip
             self.stateItem.title = activity.status
             self.statusItem.button?.toolTip = "小龙娘 · " + activity.status
-            if let end = activity.ending { self.motion.play(end == .completed ? "jumping" : "failed") }
-            else if previous != self.currentClip { self.motion.play(self.motion.resting()) }
+            let moment: IdleLife.WorkMoment?
+            if let end = activity.ending {
+                self.motion.play(end == .completed ? "jumping" : "failed")
+                moment = end == .completed ? .finish : .interruption
+            } else {
+                if previous != activity.clip { self.motion.play(activity.clip) }
+                moment = activity.began ? .start : nil
+            }
+            if let moment, self.bubbles.state == .on, !self.motion.suspended {
+                self.speech.show(self.life.workLine(moment), above: self.panel)
+            } else if (previous == "idle") != (activity.clip == "idle") {
+                self.speech.hide()
+            }
         }
         let ws = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
@@ -141,11 +184,12 @@ final class Companion: NSObject, NSApplicationDelegate {
     func pause(_ reason: String, _ value: Bool) {
         if value { pausedReasons.insert(reason) } else { pausedReasons.remove(reason) }
         syncVisibility()
-        if !value && pausedReasons.isEmpty { reconnect() }
+        if reason != "drag" && !value && pausedReasons.isEmpty { reconnect() }
     }
 
     func syncVisibility() {
         let pause = !panel.isVisible || !pausedReasons.isEmpty
+        if pause { speech.hide() }
         if motion.suspended != pause { motion.suspended = pause }
     }
 
@@ -166,6 +210,13 @@ final class Companion: NSObject, NSApplicationDelegate {
     private func intersectionArea(_ screen: NSScreen) -> CGFloat {
         let r = panel.frame.intersection(screen.visibleFrame)
         return r.isNull ? 0 : r.width * r.height
+    }
+
+    @objc func toggleLife(_ sender: NSMenuItem) {
+        sender.state = sender.state == .on ? .off : .on
+        UserDefaults.standard.set(sender.state == .on, forKey: sender === gestures ? "idleGestures" : "dialogueBubbles")
+        speech.hide()
+        motion.lifeEnabled = gestures.state == .on || bubbles.state == .on
     }
 
     @objc func toggle() {

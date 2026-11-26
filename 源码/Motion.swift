@@ -10,9 +10,16 @@ final class Motion: NSObject, CAAnimationDelegate {
     private var pauseTimer: Timer?
     private var generation = 0
     private(set) var name = ""
+    private var lifeDeadline: TimeInterval?
+    var idleOpportunity: (() -> String?)?
+    var lifeEnabled = true { didSet { resetIdleSchedule() } }
+    func resetIdleSchedule() {
+        lifeDeadline = nil
+        if !suspended && resting() == "idle" { play("idle") }
+    }
     var resting: () -> String = { "idle" }
-    var suspended = false { didSet { if suspended { cancel() } else { play(resting()) } } }
-    var lowPower = false { didSet { if oldValue != lowPower && !suspended { play(resting()) } } }
+    var suspended = false { didSet { if suspended { lifeDeadline = nil; cancel() } else { play(resting()) } } }
+    var lowPower = false { didSet { if oldValue != lowPower && !suspended { lifeDeadline = nil; play(resting()) } } }
 
     init(layer: CALayer, folder: URL) throws {
         self.layer = layer
@@ -34,6 +41,7 @@ final class Motion: NSObject, CAAnimationDelegate {
 
     func play(_ clip: String) {
         cancel()
+        if clip != "idle" { lifeDeadline = nil }
         guard !suspended, let ms = timings[clip], !ms.isEmpty else { return }
         if loaded != clip {
             let file = folder.appendingPathComponent(clip + ".png")
@@ -47,9 +55,21 @@ final class Motion: NSObject, CAAnimationDelegate {
         let first = CGRect(x: 0, y: 0, width: 1 / Double(ms.count), height: 1)
         layer.contentsRect = first
         if clip == "idle" {
-            // Leave a static layer between short idle gestures.
-            let timer = Timer(timeInterval: lowPower ? 10 : 4, repeats: false) { [weak self] _ in self?.animate(ms) }
-            timer.tolerance = 0.5
+            // Share one wakeup between occasional blink cycles and the next activity.
+            let now = ProcessInfo.processInfo.systemUptime
+            if lifeEnabled && lifeDeadline == nil {
+                lifeDeadline = now + Double.random(in: lowPower ? 45...90 : 20...45)
+            }
+            let delay = min(lowPower ? 10.0 : 4.0, max(0, (lifeDeadline ?? .infinity) - now))
+            let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+                guard let self, !self.suspended, self.resting() == "idle" else { return }
+                if let deadline = self.lifeDeadline, ProcessInfo.processInfo.systemUptime >= deadline {
+                    self.lifeDeadline = nil
+                    if let action = self.idleOpportunity?() { self.play(action); return }
+                }
+                self.animate(ms)
+            }
+            timer.tolerance = 0.3
             pauseTimer = timer
             RunLoop.main.add(timer, forMode: .common)
         } else { animate(ms) }

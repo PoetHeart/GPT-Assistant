@@ -20,9 +20,9 @@ func append(_ bytes: Data, to file: URL) throws {
     try h.seekToEnd()
     try h.write(contentsOf: bytes)
 }
-func expect(_ count: Int, _ changed: Set<URL>? = nil, _ end: TurnKind? = nil) {
+func expect(_ count: Int, _ changed: Set<URL>? = nil, _ end: TurnKind? = nil, began: Bool = false) {
     let state = monitor.poll(host: .distantPast, changed: changed)
-    precondition(state.count == count && state.ending == end)
+    precondition(state.count == count && state.ending == end && state.began == began)
 }
 try (meta + record("task_started")).write(to: a)
 expect(1)
@@ -36,7 +36,7 @@ expect(1, [b])
 try append(Data([10]), to: b)
 expect(0, [b], .aborted)
 try append(record("task_started"), to: b)
-expect(1, [b])
+expect(1, [b], began: true)
 try fm.removeItem(at: b)
 expect(0, [b])
 print("Passed incremental monitoring and reconciliation.")

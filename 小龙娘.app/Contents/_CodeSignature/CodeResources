@@ -6,7 +6,7 @@
 	<dict>
 		<key>Resources/Dragon.icns</key>
 		<data>
-		vgvDnWM5A1nKX3MHc4mGMc6wfiw=
+		I/9CmkJehi/Y5UUwl2OVSwOmeL4=
 		</data>
 		<key>Resources/LICENSE.txt</key>
 		<data>
@@ -14,7 +14,7 @@
 		</data>
 		<key>Resources/动作/clips.json</key>
 		<data>
-		1auC0VLJcg50UDBcW39R3RdlJ0g=
+		OI8utWs3mP0yfeFmmSblEHtSdos=
 		</data>
 		<key>Resources/动作/failed.png</key>
 		<data>
@@ -28,9 +28,21 @@
 		<data>
 		QhMNy5UeM8ohBKIoBPlAUzK7UhA=
 		</data>
+		<key>Resources/动作/napping.png</key>
+		<data>
+		QFVFtKHJ+aa7QvEUPqK0HWmtYuQ=
+		</data>
+		<key>Resources/动作/reading.png</key>
+		<data>
+		V9ar8FGopv32VQb4x8OUj7GCJZQ=
+		</data>
 		<key>Resources/动作/review.png</key>
 		<data>
 		9RYHbnsPPliQDnoYfvNDr1dzWR8=
+		</data>
+		<key>Resources/动作/stretching.png</key>
+		<data>
+		qzOgA9jeI3SIjHGdbb74RQxkj24=
 		</data>
 		<key>Resources/动作/typing.png</key>
 		<data>
@@ -46,7 +58,7 @@
 		</data>
 		<key>Resources/感谢对方提供素材.txt</key>
 		<data>
-		AxiKPCxhfyJtIY7m1KZ0DKsRWhU=
+		I2O18OmaWway/ru4eE65CQrZ0X8=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -55,7 +67,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			RMT9ut8PZcchIYGcJBprGp7gtjYCBFhZO+7CsmVB+6Y=
+			JgPxO9newo2N1dDooyYmkP54Uf8C8tNj47fUyhyk6Yk=
 			</data>
 		</dict>
 		<key>Resources/LICENSE.txt</key>
@@ -69,7 +81,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			XvpOM2yxEteTJYyKWNvCqRQvbdhXjiEl2DT/TxirpsM=
+			rTjl09kLzIVr1ws8FEaHKJancFlnuPdaDHb3VtGOXZw=
 			</data>
 		</dict>
 		<key>Resources/动作/failed.png</key>
@@ -93,11 +105,32 @@
 			5SA8KrJ4ZI++YgbSROGTkoQm59WtLgxpJyDJ27MR1mw=
 			</data>
 		</dict>
+		<key>Resources/动作/napping.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			SSQKSi9T8rJAMT3Tmc8BxRIIHsFu6nCuGWZWKT13gg8=
+			</data>
+		</dict>
+		<key>Resources/动作/reading.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			V43FXovOV2QkgF7Zbs2dIxh3+X+a47w6qgoxKyWkVi4=
+			</data>
+		</dict>
 		<key>Resources/动作/review.png</key>
 		<dict>
 			<key>hash2</key>
 			<data>
 			bYcqwRTIwvbPVlogp1KZzFW8vmYyeGzZpW0AMivBZjo=
+			</data>
+		</dict>
+		<key>Resources/动作/stretching.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			CHe2fzfL4bQgbqT+V88T54dkYTVhfV9wYWjLUr4NLaI=
 			</data>
 		</dict>
 		<key>Resources/动作/typing.png</key>
@@ -125,7 +158,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			D+rpROPLnb7SSAIFZkGUZCB88SJyynQdsM5j5Vcr7Yk=
+			ZXhyZimNcXc4NqiJRFRfOu3XfnhYHVBNiip6LXF6jNA=
 			</data>
 		</dict>
 	</dict>
