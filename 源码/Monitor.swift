@@ -90,12 +90,9 @@ private struct Cursor {
     var questions = Set<String>()
     var asyncQuestions = Set<String>()
     var answerOutput: String?
-    var reviewing = false
+    var reviewUntil: Date?
     var reviewMode = false
-    var clip: String {
-        if !questions.isEmpty || !asyncQuestions.isEmpty { return "waiting" }
-        return reviewing || reviewMode ? "review" : "typing"
-    }
+
     var inode: UInt64 = 0
     var modified = Date.distantPast
 }
@@ -105,6 +102,7 @@ struct Activity {
     var count = 0
     var began = false
     var ending: TurnKind?
+    var reviewDeadline: Date?
     var status = "等待 Codex"
 }
 
@@ -200,7 +198,7 @@ final class SessionMonitor {
                 cursor.questions.removeAll()
                 cursor.asyncQuestions.removeAll()
                 cursor.answerOutput = nil
-                cursor.reviewing = false
+                cursor.reviewUntil = nil
                 cursor.reviewMode = false
                 return
             }
@@ -216,18 +214,18 @@ final class SessionMonitor {
                     cursor.asyncQuestions.remove(event.id)
                     cursor.questions.remove(event.id)
                     cursor.answerOutput = event.id
-                    cursor.reviewing = false
+                    cursor.reviewUntil = nil
                 case .userMessage:
                     cursor.asyncQuestions.removeAll()
-                    cursor.reviewing = false
+                    cursor.reviewUntil = nil
                 case .result:
                     // An asynchronous question's immediate acknowledgement leaves it pending.
                     let answered = cursor.questions.remove(event.id) != nil || cursor.answerOutput == event.id
-                    cursor.reviewing = !answered && !cursor.asyncQuestions.contains(event.id)
+                    cursor.reviewUntil = answered || cursor.asyncQuestions.contains(event.id) ? nil : event.time.addingTimeInterval(1.5)
                     if cursor.answerOutput == event.id { cursor.answerOutput = nil }
-                case .work: cursor.reviewing = false
+                case .work: cursor.reviewUntil = nil
                 case .enterReview: cursor.reviewMode = true
-                case .exitReview: cursor.reviewMode = false; cursor.reviewing = false
+                case .exitReview: cursor.reviewMode = false; cursor.reviewUntil = nil
                 default: break
                 }
                 return
@@ -282,11 +280,29 @@ final class SessionMonitor {
         } else {
             files = files.filter { seen.contains($0.key) }
         }
+        var activity = currentActivity(at: now)
+        activity.began = cutoff != nil && !wasWorking && activity.count > 0
+        if activity.count == 0 {
+            activity.ending = latest?.kind
+            if readError { activity.status = "部分会话暂不可读" }
+        }
+        return activity
+    }
+
+    // A transient result expires even when Codex is thinking and emits no file events.
+    func currentActivity(at now: Date = Date()) -> Activity {
         let active = files.values.filter { $0.active != nil }
+        guard !active.isEmpty else { return Activity(status: "Codex 已连接 · 待机") }
         let count = active.count
-        let clip = active.contains { $0.clip == "waiting" } ? "waiting" : active.contains { $0.clip == "review" } ? "review" : count > 0 ? "typing" : "idle"
-        let label = clip == "waiting" ? "等你回复" : clip == "review" ? "检查结果" : "工作中"
-        return Activity(clip: clip, count: count, began: cutoff != nil && !wasWorking && count > 0, ending: count == 0 ? latest?.kind : nil,
-                        status: count > 0 ? "Codex \(label) · \(count) 个任务" : readError ? "部分会话暂不可读" : "Codex 已连接 · 待机")
+        if active.contains(where: { !$0.questions.isEmpty || !$0.asyncQuestions.isEmpty }) {
+            return Activity(clip: "waiting", count: count, status: "Codex 等你回复 · \(count) 个任务")
+        }
+        if active.contains(where: { $0.reviewMode }) {
+            return Activity(clip: "review", count: count, status: "Codex 检查结果 · \(count) 个任务")
+        }
+        if let deadline = active.compactMap(\.reviewUntil).max(), deadline > now {
+            return Activity(clip: "review", count: count, reviewDeadline: deadline, status: "Codex 检查结果 · \(count) 个任务")
+        }
+        return Activity(clip: "typing", count: count, status: "Codex 工作中 · \(count) 个任务")
     }
 }

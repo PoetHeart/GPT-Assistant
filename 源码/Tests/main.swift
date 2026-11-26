@@ -42,7 +42,9 @@ expect(0, [b])
 print("Passed incremental monitoring and reconciliation.")
 
 func emit(_ category: String, _ fields: String) throws {
-    let data = Data("{\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"type\":\"\(category)\",\"payload\":{\(fields)}}\n".utf8)
+    let date = ISO8601DateFormatter()
+    date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let data = Data("{\"timestamp\":\"\(date.string(from: Date()))\",\"type\":\"\(category)\",\"payload\":{\(fields)}}\n".utf8)
     try append(data, to: a)
 }
 func phase(_ clip: String) {
@@ -64,11 +66,15 @@ try emit("event_msg", #""type":"item_completed","item":{"type":"UserMessage"}"#)
 phase("typing")
 try emit("response_item", #""type":"custom_tool_call_output","call_id":"x","output":""# + "\"" + String(repeating: "x", count: 75000) + "\"")
 phase("review")
+let expiry = monitor.currentActivity().reviewDeadline!
+precondition(monitor.currentActivity(at: expiry).clip == "typing")
+precondition(SessionMonitor(root: temp).poll(host: .distantPast, now: expiry).clip == "typing")
 try emit("response_item", #""type":"custom_tool_call","name":"exec""#)
 phase("typing")
 try emit("event_msg", #""type":"entered_review_mode""#)
 try emit("response_item", #""type":"custom_tool_call","name":"exec""#)
 phase("review")
+precondition(monitor.currentActivity(at: .distantFuture).clip == "review")
 try emit("event_msg", #""type":"exited_review_mode""#)
 phase("typing")
 try append(record("task_complete"), to: a)
