@@ -1,0 +1,17 @@
+感谢 tqlearning/ai-girl-chatgpt-pets 项目制作、整理并分享 Q 版 GPT 龙娘的透明动作图集与动画数据，让这只小龙娘可以在桌面上陪伴我们。
+
+社区动作素材来自 tqlearning/ai-girl-chatgpt-pets
+https://github.com/tqlearning/ai-girl-chatgpt-pets/tree/3afe14603b40e24c75e87e097cbfee1bfc10290d/assets/gpt-dragon
+
+依素材仓库的来源记录，社区资料将原角色形象归于 ZipZipPipe。
+https://space.bilibili.com/4168597
+
+等待回复和检查结果使用原图集的 waiting、review 动画及逐帧时长。
+本桌宠沿用社区动作素材，并以其中的龙娘为参考，使用图像生成工具新增了怀抱紫色小键盘的八帧交替敲键动画，并基于社区挥手、跳跃原帧制作动作过渡。独立 Mac 应用及 Codex 状态联动由本项目制作。
+
+原仓库署名说明
+https://github.com/tqlearning/ai-girl-chatgpt-pets/blob/3afe14603b40e24c75e87e097cbfee1bfc10290d/ATTRIBUTION.md
+
+原仓库权利说明
+https://github.com/tqlearning/ai-girl-chatgpt-pets/blob/3afe14603b40e24c75e87e097cbfee1bfc10290d/RIGHTS.md
+文档与布局元数据采用仓库所列 MIT 许可。美术素材和原角色设定的开放授权尚未确认。
