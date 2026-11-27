@@ -295,14 +295,14 @@ final class SessionMonitor {
         guard !active.isEmpty else { return Activity(status: "Codex 已连接 · 待机") }
         let count = active.count
         if active.contains(where: { !$0.questions.isEmpty || !$0.asyncQuestions.isEmpty }) {
-            return Activity(clip: "waiting", count: count, status: "Codex 等你回复 · \(count) 个任务")
+            return Activity(clip: "thinking-wait", count: count, status: "Codex 等你回复 · \(count) 个任务")
         }
         if active.contains(where: { $0.reviewMode }) {
-            return Activity(clip: "review", count: count, status: "Codex 检查结果 · \(count) 个任务")
+            return Activity(clip: "thinking-review", count: count, status: "Codex 检查结果 · \(count) 个任务")
         }
         if let deadline = active.compactMap(\.reviewUntil).max(), deadline > now {
-            return Activity(clip: "review", count: count, reviewDeadline: deadline, status: "Codex 检查结果 · \(count) 个任务")
+            return Activity(clip: "thinking-review", count: count, reviewDeadline: deadline, status: "Codex 检查结果 · \(count) 个任务")
         }
-        return Activity(clip: "typing", count: count, status: "Codex 工作中 · \(count) 个任务")
+        return Activity(clip: "thinking", count: count, status: "Codex 工作中 · \(count) 个任务")
     }
 }
