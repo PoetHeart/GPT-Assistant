@@ -135,7 +135,14 @@ enum DesktopGeometry {
 }
 
 final class SpatialPhysics {
-    static let seatOffset: CGFloat = 28     // Logical Y of sitting hip line above baseOrigin.y
+    // Hip height in the common logical coordinate system.
+    static let seatOffset: CGFloat = {
+        switch Bundle.main.object(forInfoDictionaryKey: "DragonEdition") as? String {
+        case "Q版": return 28
+        case "原版": return 92
+        default: return 70
+        }
+    }()
     static let gravity: CGFloat = 1850      // Downward acceleration in pt/s^2
     static let trimMinX: CGFloat = 14       // Left trim offset of unified 164x192 box inside 192x208
     static let trimMaxX: CGFloat = 178      // Right trim edge (14 + 164)

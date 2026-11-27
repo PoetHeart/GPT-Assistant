@@ -739,19 +739,6 @@ do {
     ))
 }
 
-// 5. typing
-do {
-    let tIn1 = warpSingle2x(source: idle0, toward: typF[0], amount: 0.36)
-    let tIn2 = warpSingle2x(source: typF[0], toward: idle0, amount: 0.34)
-    built.append(BuiltClip(
-        name: "typing", cells2x: typF + [tIn1, tIn2],
-        introFrames: [8, 9], introMs: [55, 55],
-        frames: [0, 1, 2, 3, 4, 5, 6, 7],
-        ms: [85, 65, 75, 80, 65, 80, 65, 85],
-        outroFrames: [9, 8], outroMs: [55, 55]
-    ))
-}
-
 // 6. waiting
 do {
     let wIn2 = warpSingle2x(source: waitF[0], toward: handRaiseMid, amount: 0.40)
@@ -929,25 +916,32 @@ do {
 
 // Keep the same seated silhouette through work, review and waiting.
 // Join the cheek-rest upper body to the crossed legs at the waist of the dress.
-let seatedExpressions = [1, 2, 4].map { index -> [UInt8] in
+func seatedFrame(upper: [UInt8], lift: Int = 0, joinHeight: Int = 272) -> [UInt8] {
     var cell = perchDangleF[3]
-    let upper = cheekF[index]
-    for y in 0..<272 {
+    for y in 0..<joinHeight {
         for x in 0..<384 {
             // Keep the outside wings from the seated drawing; taper the join
             // from below the sleeves to above the tips of the wings.
             let distance = min(1.0, max(0.0, Double(abs(x - 192) - 46) / 66))
-            let join = 272.0 - 78.0 * distance
+            let join = Double(joinHeight) - 78.0 * distance
             let weight = min(1.0, max(0.0, (join - Double(y)) / 20))
             let pixel = (y * 384 + x) * 4
             for channel in pixel..<(pixel + 4) {
-                cell[channel] = UInt8((Double(upper[channel]) * weight
+                cell[channel] = UInt8((Double(upper[channel + lift * 384 * 4]) * weight
                     + Double(cell[channel]) * (1 - weight)).rounded())
             }
         }
     }
     return cell
 }
+// Raise the keyboard upper body to the same eye line, retaining the seated feet.
+built.append(BuiltClip(
+    name: "typing", cells2x: typF.map { seatedFrame(upper: $0, lift: 14, joinHeight: 310) },
+    introFrames: nil, introMs: nil, frames: Array(0..<8),
+    ms: [85, 65, 75, 80, 65, 80, 65, 85], outroFrames: nil, outroMs: nil
+))
+
+let seatedExpressions = [1, 2, 4].map { seatedFrame(upper: cheekF[$0]) }
 for (name, expressions, durations) in [
     ("thinking", [0, 1], [2200, 210]),
     ("thinking-review", [0, 2, 0, 1], [650, 700, 520, 150]),

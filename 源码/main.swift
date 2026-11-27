@@ -76,6 +76,7 @@ let sessions = (env["CODEX_HOME"].map { URL(fileURLWithPath: $0) } ?? FileManage
 
 final class Companion: NSObject, NSApplicationDelegate {
     static let baseSize = NSSize(width: 192, height: 208)
+    let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "小龙娘"
     let pet = PetView()
     let stateItem = NSMenuItem()
     let visibility = NSMenuItem()
@@ -96,6 +97,8 @@ final class Companion: NSObject, NSApplicationDelegate {
     var login: LoginItem!
     var epoch = 0
     var pausedReasons = Set<String>()
+    let edition = Bundle.main.object(forInfoDictionaryKey: "DragonEdition") as? String
+    var standardScale: CGFloat { edition == "原版" ? 1.5 : 1 }
     var petScale: CGFloat = 1.0
     var baseOrigin = NSPoint.zero
     private var dragOrigin = NSPoint.zero
@@ -148,7 +151,7 @@ final class Companion: NSObject, NSApplicationDelegate {
             "petScale": 1.0
         ])
         let savedScale = UserDefaults.standard.double(forKey: "petScale")
-        petScale = abs(savedScale - 0.75) < 0.01 ? 0.75 : 1.0
+        petScale = standardScale * (abs(savedScale - 0.75) < 0.01 ? 0.75 : 1.0)
 
         panel = NSPanel(contentRect: NSRect(origin: .zero, size: logicalSize), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.backgroundColor = .clear
@@ -358,7 +361,7 @@ final class Companion: NSObject, NSApplicationDelegate {
             }
             self.evaluateFocusPassThrough()
         }
-        pet.setAccessibilityLabel("GPT 小龙娘")
+        pet.setAccessibilityLabel(displayName)
 
         if let remembered = UserDefaults.standard.string(forKey: "position") {
             baseOrigin = NSPointFromString(remembered)
@@ -376,8 +379,8 @@ final class Companion: NSObject, NSApplicationDelegate {
 
         NotificationCenter.default.addObserver(self, selector: #selector(handleScreenChange), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: "小龙娘")
-        statusItem.button?.toolTip = "小龙娘"
+        statusItem.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: displayName)
+        statusItem.button?.toolTip = displayName
 
         let menu = NSMenu()
         menu.addItem(stateItem)
@@ -385,7 +388,7 @@ final class Companion: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         visibility.target = self
         visibility.action = #selector(toggle)
-        visibility.title = "隐藏小龙娘"
+        visibility.title = "隐藏" + displayName
         menu.addItem(visibility)
 
         let sizeMenuItem = NSMenuItem(title: "尺寸", action: nil, keyEquivalent: "")
@@ -417,7 +420,7 @@ final class Companion: NSObject, NSApplicationDelegate {
         login = LoginItem()
         login.add(to: menu)
         menu.addItem(.separator())
-        let quit = menu.addItem(withTitle: "退出小龙娘", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = menu.addItem(withTitle: "退出" + displayName, action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         statusItem.menu = menu
         pet.menu = menu
@@ -428,14 +431,17 @@ final class Companion: NSObject, NSApplicationDelegate {
         syncPanelFrame()
         panel.orderFrontRegardless()
         evaluateFocusPassThrough()
-        login.firstRun()
+        // The existing login-item preference belongs to the fleet edition.
+        if edition == "舰装版" {
+            login.firstRun()
+        }
 
         watcher.deliver = { [weak self] activity, epoch in
             guard let self, epoch == self.epoch else { return }
             let previous = self.currentClip
             self.currentClip = activity.clip
             self.stateItem.title = activity.status
-            self.statusItem.button?.toolTip = "小龙娘 · " + activity.status
+            self.statusItem.button?.toolTip = self.displayName + " · " + activity.status
             if activity.clip != "idle" || activity.ending != nil { self.stopStroll() }
             let moment: IdleLife.WorkMoment?
             if let end = activity.ending {
@@ -509,6 +515,7 @@ final class Companion: NSObject, NSApplicationDelegate {
         )
         if pet.frame.size != rect.size { pet.frame = NSRect(origin: .zero, size: rect.size) }
         if panel.frame != rect { panel.setFrame(rect, display: false) }
+        motion?.layout(in: rect.size)
     }
 
     private func startStroll() -> String? {
@@ -670,19 +677,20 @@ final class Companion: NSObject, NSApplicationDelegate {
     }
 
     private func syncScaleMenuState() {
-        scaleStandard.state = petScale == 1.0 ? .on : .off
-        scaleCompact.state = petScale == 0.75 ? .on : .off
+        scaleStandard.state = petScale == standardScale ? .on : .off
+        scaleCompact.state = petScale == standardScale * 0.75 ? .on : .off
     }
 
     @objc func selectScale(_ sender: NSMenuItem) {
-        let newScale: CGFloat = sender.tag == 75 ? 0.75 : 1.0
+        let preference: CGFloat = sender.tag == 75 ? 0.75 : 1
+        let newScale = standardScale * preference
         guard newScale != petScale else { return }
         stopStroll()
         speech.hide()
         let bottomCenterX = baseOrigin.x + Self.baseSize.width * petScale * 0.5
         petScale = newScale
         if physics.enabled { baseOrigin.x = round(bottomCenterX - Self.baseSize.width * petScale * 0.5) }
-        UserDefaults.standard.set(Double(petScale), forKey: "petScale")
+        UserDefaults.standard.set(Double(preference), forKey: "petScale")
         syncScaleMenuState()
         motion.viewScale = petScale
         settlePosition()
@@ -736,13 +744,13 @@ final class Companion: NSObject, NSApplicationDelegate {
             stopFocusWatch(restoreSolid: true)
             panel.orderOut(nil)
             syncVisibility()
-            visibility.title = "显示小龙娘"
+            visibility.title = "显示" + displayName
         } else {
             syncPanelFrame()
             panel.orderFrontRegardless()
             syncVisibility()
             evaluateFocusPassThrough()
-            visibility.title = "隐藏小龙娘"
+            visibility.title = "隐藏" + displayName
         }
     }
 

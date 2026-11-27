@@ -57,7 +57,7 @@ private struct ClipSpec: Decodable {
 final class Motion: NSObject, CAAnimationDelegate {
     private enum Phase: String { case intro, main, outro }
     private static let repeatingClips: Set<String> = [
-        "thinking", "thinking-wait", "thinking-review",
+        "typing", "thinking", "thinking-wait", "thinking-review",
         "running-left", "running-right",
         "walking-left", "walking-right",
         "perch-dangle", "peek-left", "peek-right",
@@ -66,6 +66,7 @@ final class Motion: NSObject, CAAnimationDelegate {
     private static let ambientRests: Set<String> = ["idle", "perch-dangle"]
 
     private let layer: CALayer
+    private let rig: RigPlayer?
     private let folder: URL
     private let clips: [String: ClipSpec]
     private var cachedIdle: CGImage?
@@ -105,6 +106,7 @@ final class Motion: NSObject, CAAnimationDelegate {
     init(layer: CALayer, folder: URL) throws {
         self.layer = layer
         self.folder = folder
+        rig = RigPlayer(host: layer, folder: folder)
         clips = try JSONDecoder().decode([String: ClipSpec].self, from: Data(contentsOf: folder.appendingPathComponent("clips.json")))
         if let idleSpec = clips["idle"] { box = idleSpec.box }
         super.init()
@@ -120,9 +122,12 @@ final class Motion: NSObject, CAAnimationDelegate {
         ]
     }
 
+    func layout(in size: CGSize) { rig?.resize(size) }
+
     func hasClip(_ clip: String) -> Bool { clips[clip] != nil }
 
     private func cancel() {
+        rig?.stop()
         generation += 1
         pauseTimer?.invalidate()
         pauseTimer = nil
@@ -152,6 +157,14 @@ final class Motion: NSObject, CAAnimationDelegate {
     }
 
     private func loadAndBind(_ clip: String, spec: ClipSpec) -> Bool {
+        if let rig, rig.contains(clip) {
+            guard rig.load(clip) else { return false }
+            if box != spec.box { box = spec.box; onBoxChange?(spec.box) }
+            layer.contents = nil
+            loaded = clip
+            return true
+        }
+        rig?.clear()
         if loaded != clip {
             let img: CGImage
             if clip == "idle", let cached = cachedIdle {
@@ -236,6 +249,9 @@ final class Motion: NSObject, CAAnimationDelegate {
             lifeDeadline = now + Double.random(in: lowPower ? 45...90 : 20...45)
         }
         let delay = min(lowPower ? 10.0 : 4.0, max(0, (lifeDeadline ?? .infinity) - now))
+        if rig?.contains("idle") == true {
+            rig?.animate(frames: [spec.frames[0]], times: [0, 1], duration: 3.2, repeats: true)
+        }
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             guard let self, !self.suspended, self.resting() == "idle" else { return }
             if let deadline = self.lifeDeadline, ProcessInfo.processInfo.systemUptime >= deadline {
@@ -273,6 +289,9 @@ final class Motion: NSObject, CAAnimationDelegate {
         anim.calculationMode = .discrete
         anim.duration = total / 1000 * (lowPower && (repeating || name == "idle") ? 1.6 : 1)
 
+        if rig?.contains(loaded) == true {
+            rig?.animate(frames: frames, times: times + [1], duration: anim.duration, repeats: repeating)
+        }
         if repeating {
             anim.repeatCount = .infinity
         } else {

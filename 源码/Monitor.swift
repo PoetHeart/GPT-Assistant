@@ -23,6 +23,49 @@ private let identifier = try! NSRegularExpression(pattern: #","turn_id":"([0-9a-
 
 private let recordLimit = 32768
 
+// Some encoders put call_id after a long arguments, input or output string.
+// When the ID is still missing at the cap, skip that string and retain its suffix.
+private struct RecordBuffer {
+    var bytes = Data()
+    private var skippedBody = false
+    private var inBody = false
+    private var escaped = false
+
+    mutating func append(_ chunk: Data.SubSequence) {
+        if inBody { appendAfterBody(chunk); return }
+        let available = recordLimit - bytes.count
+        bytes.append(chunk.prefix(available))
+        guard chunk.count > available, !skippedBody else { return }
+        skippedBody = true
+        let header = String(decoding: bytes.prefix(256), as: UTF8.self)
+        guard header.contains(#""type":"response_item""#), header.contains("_call"),
+              let marker = [#","arguments":""#, #","input":""#, #","output":""#]
+                .compactMap({ bytes.range(of: Data($0.utf8)) }).min(by: { $0.lowerBound < $1.lowerBound }),
+              bytes[..<marker.lowerBound].range(of: Data(#","call_id":""#.utf8)) == nil else { return }
+        let body = bytes[marker.upperBound...]
+        bytes.removeSubrange(marker.upperBound...)
+        inBody = true
+        appendAfterBody(body)
+        appendAfterBody(chunk.dropFirst(available))
+    }
+
+    private mutating func appendAfterBody(_ chunk: Data.SubSequence) {
+        var suffix = chunk[...]
+        if inBody {
+            for i in chunk.indices {
+                let byte = chunk[i]
+                if !escaped && byte == 34 {
+                    inBody = false
+                    suffix = chunk[i...]
+                    break
+                }
+                escaped = !escaped && byte == 92
+            }
+        }
+        if !inBody { bytes.append(suffix.prefix(recordLimit - bytes.count)) }
+    }
+}
+
 private func decodeEvent(_ bytes: Data) -> TurnEvent? {
     guard bytes.starts(with: "{\"timestamp\":".utf8) else { return nil }
     let head = String(decoding: bytes.prefix(256), as: UTF8.self)
@@ -41,18 +84,22 @@ private func decodeEvent(_ bytes: Data) -> TurnEvent? {
     guard tags.contains(where: { head.contains(#""type":""# + $0 + #"""#) }) else { return nil }
     // Large tool results may contain images. Their envelope identifies the delivery
     // even when we keep only the bounded prefix of a multi-megabyte record.
-    let output = head.contains(#""payload":{"type":"custom_tool_call_output""#) || head.contains(#""payload":{"type":"function_call_output""#)
-    guard let record = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+    var json = bytes
+    if bytes.count == recordLimit {
+        // The identifying fields precede the large output/input or trailing metadata.
+        // Finish just the envelope, keeping quoted tool content out of state detection.
+        let fields = [#","output":"#, #","input":"#, #","internal_chat_message_metadata_passthrough":"#]
+        if let cut = fields.compactMap({ bytes.range(of: Data($0.utf8))?.lowerBound }).first(where: {
+            bytes[..<$0].range(of: Data(#","call_id":""#.utf8)) != nil
+        }) {
+            json = bytes.prefix(upTo: cut) + Data("}}".utf8)
+        }
+    }
+    guard let record = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
           let q = record["payload"] as? [String: Any],
           let type = q["type"] as? String,
           let stamp = record["timestamp"] as? String,
-          let time = dateParser.date(from: stamp) else {
-        guard let prefix = head.components(separatedBy: #"""#).dropFirst(3).first,
-              let time = dateParser.date(from: prefix) else { return nil }
-        if output { return TurnEvent(kind: .result, id: "", time: time) }
-        if head.contains(#""payload":{"type":"custom_tool_call""#) { return TurnEvent(kind: .work, id: "", time: time) }
-        return nil
-    }
+          let time = dateParser.date(from: stamp) else { return nil }
     var id = q["call_id"] as? String ?? ""
     let kind: TurnKind
     switch (record["type"] as? String, type) {
@@ -84,9 +131,10 @@ private func decodeEvent(_ bytes: Data) -> TurnEvent? {
 
 private struct Cursor {
     var offset: UInt64 = 0
-    var partial = Data()
+    var partial = RecordBuffer()
     var desktop: Bool?
     var active: String?
+    var workingCalls = Set<String>()
     var questions = Set<String>()
     var asyncQuestions = Set<String>()
     var answerOutput: String?
@@ -123,11 +171,10 @@ final class SessionMonitor {
     init(root: URL) { self.root = root }
 
     // Read backwards on attachment. A resumed chat can have a multi-gigabyte history.
-    private func recentEvents(_ handle: FileHandle, end: UInt64, cursor: inout Cursor) throws -> [TurnEvent] {
-        var events = [TurnEvent]()
+    private func latestTurnOffset(_ handle: FileHandle, end: UInt64) throws -> UInt64 {
         var pos = end
         var suffix = Data()
-        var isTrailing = true
+        var trailing = true
         while pos > 0 {
             let count = Int(min(pos, 65536))
             pos -= UInt64(count)
@@ -135,19 +182,17 @@ final class SessionMonitor {
             guard let chunk = try handle.read(upToCount: count), chunk.count == count else { break }
             let parts = chunk.split(separator: 10, omittingEmptySubsequences: false)
             for i in parts.indices.reversed() {
-                var line = Data(parts[i].prefix(recordLimit))
-                if i == parts.count - 1 { line.append(suffix.prefix(recordLimit - line.count)) }
+                var line = Data(parts[i].prefix(3072))
+                if i == parts.count - 1 { line.append(suffix.prefix(3072 - line.count)) }
                 if i == 0 && pos > 0 { suffix = line; break }
-                if isTrailing {
-                    cursor.partial = line
-                    isTrailing = false
-                } else if let event = decodeEvent(line) {
-                    events.append(event)
-                    if [.started, .completed, .aborted].contains(event.kind) { return events.reversed() }
+                if trailing { trailing = false; continue }
+                if line.prefix(256).range(of: Data(#""type":"event_msg""#.utf8)) != nil,
+                   let event = decodeEvent(line), [.started, .completed, .aborted].contains(event.kind) {
+                    return pos + UInt64(parts[i].startIndex - chunk.startIndex)
                 }
             }
         }
-        return events.reversed()
+        return 0
     }
 
     private func desktopSource(_ handle: FileHandle) throws -> Bool? {
@@ -172,10 +217,10 @@ final class SessionMonitor {
             guard let chunk = try handle.read(upToCount: length), !chunk.isEmpty else { break }
             for (index, part) in chunk.split(separator: 10, omittingEmptySubsequences: false).enumerated() {
                 if index != 0 {
-                    if let event = decodeEvent(cursor.partial) { apply(event, &cursor) }
-                    cursor.partial.removeAll(keepingCapacity: true)
+                    if let event = decodeEvent(cursor.partial.bytes) { apply(event, &cursor) }
+                    cursor.partial = RecordBuffer()
                 }
-                cursor.partial.append(part.prefix(recordLimit - cursor.partial.count))
+                cursor.partial.append(part)
             }
             cursor.offset += UInt64(chunk.count)
         }
@@ -195,6 +240,7 @@ final class SessionMonitor {
             guard event.time >= launch else { return }
             if event.kind == .started {
                 cursor.active = event.id
+                cursor.workingCalls.removeAll()
                 cursor.questions.removeAll()
                 cursor.asyncQuestions.removeAll()
                 cursor.answerOutput = nil
@@ -220,10 +266,13 @@ final class SessionMonitor {
                     cursor.reviewUntil = nil
                 case .result:
                     // An asynchronous question's immediate acknowledgement leaves it pending.
+                    cursor.workingCalls.remove(event.id)
                     let answered = cursor.questions.remove(event.id) != nil || cursor.answerOutput == event.id
                     cursor.reviewUntil = answered || cursor.asyncQuestions.contains(event.id) ? nil : event.time.addingTimeInterval(1.5)
                     if cursor.answerOutput == event.id { cursor.answerOutput = nil }
-                case .work: cursor.reviewUntil = nil
+                case .work:
+                    if !event.id.isEmpty { cursor.workingCalls.insert(event.id) }
+                    cursor.reviewUntil = nil
                 case .enterReview: cursor.reviewMode = true
                 case .exitReview: cursor.reviewMode = false; cursor.reviewUntil = nil
                 default: break
@@ -266,10 +315,10 @@ final class SessionMonitor {
                 if cursor.desktop == nil {
                     cursor.desktop = try desktopSource(handle)
                     if cursor.desktop == true {
-                        for event in try recentEvents(handle, end: end, cursor: &cursor) { apply(event, &cursor) }
-                        cursor.offset = end
+                        cursor.offset = try latestTurnOffset(handle, end: end)
                     }
-                } else {
+                }
+                if cursor.desktop == true {
                     try advance(handle, end: end, cursor: &cursor, apply: apply)
                 }
                 files[url] = cursor
@@ -297,12 +346,15 @@ final class SessionMonitor {
         if active.contains(where: { !$0.questions.isEmpty || !$0.asyncQuestions.isEmpty }) {
             return Activity(clip: "thinking-wait", count: count, status: "Codex 等你回复 · \(count) 个任务")
         }
+        if active.contains(where: { !$0.workingCalls.isEmpty }) {
+            return Activity(clip: "typing", count: count, status: "Codex 执行操作 · \(count) 个任务")
+        }
         if active.contains(where: { $0.reviewMode }) {
             return Activity(clip: "thinking-review", count: count, status: "Codex 检查结果 · \(count) 个任务")
         }
         if let deadline = active.compactMap(\.reviewUntil).max(), deadline > now {
             return Activity(clip: "thinking-review", count: count, reviewDeadline: deadline, status: "Codex 检查结果 · \(count) 个任务")
         }
-        return Activity(clip: "thinking", count: count, status: "Codex 工作中 · \(count) 个任务")
+        return Activity(clip: "thinking", count: count, status: "Codex 思考中 · \(count) 个任务")
     }
 }

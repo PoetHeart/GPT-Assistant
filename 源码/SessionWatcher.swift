@@ -109,7 +109,7 @@ final class SessionWatcher {
             if !paths.isEmpty { self.update(paths) }
         }
         flush = work
-        queue.asyncAfter(deadline: .now() + .milliseconds(200), execute: work)
+        queue.async(execute: work)
     }
 
     private func stopStream() {
