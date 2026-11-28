@@ -261,7 +261,7 @@ final class IdleLife {
     }
     private var workLines: [WorkMoment: ShuffleBag<String>] = [
         .start: ShuffleBag([
-            "让我托着脸想一想。",
+            "键盘摆好啦，开工！",
             "收到，尾巴收好，开始干活！",
             "我准备好了，这就开始。",
             "嗯，从哪里想起好呢？",

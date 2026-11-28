@@ -30,7 +30,7 @@ import Darwin
             pet.watcher.deliver?(Activity(clip: clip, count: 1, status: clip), pet.epoch)
             precondition(pet.motion.name == clip)
         }
-        activity("thinking")
+        activity("typing")
         let saved = pet.baseOrigin
         activity("typing")
         pet.pet.tap?()
@@ -39,8 +39,8 @@ import Darwin
         pet.pet.dragMoved?(-20, 12, -20)
         pet.pet.moved?()
         let released = pet.baseOrigin
-        activity("thinking-review")
         activity("thinking-wait")
+        activity("typing")
         precondition(pet.baseOrigin == released && !pet.physics.enabled)
         pet.watcher.deliver?(Activity(ending: .completed, status: "idle"), pet.epoch)
         precondition(pet.motion.name == "jumping")

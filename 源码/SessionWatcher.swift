@@ -12,8 +12,6 @@ final class SessionWatcher {
     private var openFiles = [URL: DispatchSourceFileSystemObject]()
     private var pending = Set<URL>()
     private var flush: DispatchWorkItem?
-    private var reviewExpiry: DispatchWorkItem?
-    private var scheduledDeadline: Date?
     private var previousStatus = ""
     var deliver: ((Activity, Int) -> Void)?
 
@@ -25,9 +23,6 @@ final class SessionWatcher {
     func configure(host: Date?, generation: Int) {
         queue.async {
             self.stopStream()
-            self.reviewExpiry?.cancel()
-            self.reviewExpiry = nil
-            self.scheduledDeadline = nil
             self.flush?.cancel()
             self.flush = nil
             self.pending.removeAll()
@@ -50,22 +45,6 @@ final class SessionWatcher {
 
     private func publish(_ activity: Activity) {
         var a = activity
-        if scheduledDeadline != a.reviewDeadline {
-            reviewExpiry?.cancel()
-            reviewExpiry = nil
-            scheduledDeadline = a.reviewDeadline
-            if let deadline = a.reviewDeadline {
-                let epoch = generation
-                let expiry = DispatchWorkItem { [weak self] in
-                    guard let self, self.generation == epoch, self.scheduledDeadline == deadline else { return }
-                    self.scheduledDeadline = nil
-                    self.reviewExpiry = nil
-                    self.publish(self.monitor.currentActivity())
-                }
-                reviewExpiry = expiry
-                queue.asyncAfter(deadline: .now() + max(0, deadline.timeIntervalSinceNow), execute: expiry)
-            }
-        }
         if host != nil && stream == nil { a.status = "会话监听未连接" }
         guard a.status != previousStatus || a.began || a.ending != nil else { return }
         previousStatus = a.status

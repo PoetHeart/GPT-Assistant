@@ -1,7 +1,7 @@
 import Foundation
 
 enum TurnKind: String {
-    case ask, askAsync, answer, userMessage, work, result, enterReview, exitReview
+    case ask, askAsync, answer, userMessage, result
     case started = "task_started", completed = "task_complete", aborted = "turn_aborted"
 }
 
@@ -80,7 +80,7 @@ private func decodeEvent(_ bytes: Data) -> TurnEvent? {
         }
     }
     // Unrelated records (including token counts and reasoning text) have no effect.
-    let tags = ["function_call", "custom_tool_call", "function_call_output", "custom_tool_call_output", "item_completed", "verified_answer", "entered_review_mode", "exited_review_mode", "user_message"]
+    let tags = ["function_call", "custom_tool_call", "function_call_output", "custom_tool_call_output", "item_completed", "verified_answer", "user_message"]
     guard tags.contains(where: { head.contains(#""type":""# + $0 + #"""#) }) else { return nil }
     // Large tool results may contain images. Their envelope identifies the delivery
     // even when we keep only the bounded prefix of a multi-megabyte record.
@@ -107,13 +107,11 @@ private func decodeEvent(_ bytes: Data) -> TurnEvent? {
         switch q["name"] as? String {
         case "request_user_input": kind = .ask
         case "request_user_input_async": kind = .askAsync
-        default: kind = .work
+        default: return nil
         }
     case ("response_item", "function_call_output"), ("response_item", "custom_tool_call_output"): kind = .result
     case ("retained_context", "verified_answer"): kind = .answer
     case ("event_msg", "user_message"): kind = .userMessage
-    case ("event_msg", "entered_review_mode"): kind = .enterReview
-    case ("event_msg", "exited_review_mode"): kind = .exitReview
     case ("event_msg", "item_completed"):
         guard let item = q["item"] as? [String: Any] else { return nil }
         switch item["type"] as? String {
@@ -134,12 +132,8 @@ private struct Cursor {
     var partial = RecordBuffer()
     var desktop: Bool?
     var active: String?
-    var workingCalls = Set<String>()
     var questions = Set<String>()
     var asyncQuestions = Set<String>()
-    var answerOutput: String?
-    var reviewUntil: Date?
-    var reviewMode = false
 
     var inode: UInt64 = 0
     var modified = Date.distantPast
@@ -150,7 +144,6 @@ struct Activity {
     var count = 0
     var began = false
     var ending: TurnKind?
-    var reviewDeadline: Date?
     var status = "等待 Codex"
 }
 
@@ -238,43 +231,26 @@ final class SessionMonitor {
         var candidateURL = root
         func apply(_ event: TurnEvent, _ cursor: inout Cursor) {
             guard event.time >= launch else { return }
-            if event.kind == .started {
+            switch event.kind {
+            case .started:
                 cursor.active = event.id
-                cursor.workingCalls.removeAll()
                 cursor.questions.removeAll()
                 cursor.asyncQuestions.removeAll()
-                cursor.answerOutput = nil
-                cursor.reviewUntil = nil
-                cursor.reviewMode = false
                 return
-            }
-            switch event.kind {
-            case .completed, .aborted: break
-            default:
+            case .completed, .aborted:
+                break
+            case .ask, .askAsync, .answer, .userMessage, .result:
                 guard cursor.active != nil else { return }
                 switch event.kind {
                 case .ask: cursor.questions.insert(event.id)
                 case .askAsync: cursor.asyncQuestions.insert(event.id)
                 case .answer:
-                    // The matching synchronous function output follows the verified answer.
-                    cursor.asyncQuestions.remove(event.id)
                     cursor.questions.remove(event.id)
-                    cursor.answerOutput = event.id
-                    cursor.reviewUntil = nil
-                case .userMessage:
-                    cursor.asyncQuestions.removeAll()
-                    cursor.reviewUntil = nil
+                    cursor.asyncQuestions.remove(event.id)
+                case .userMessage: cursor.asyncQuestions.removeAll()
                 case .result:
-                    // An asynchronous question's immediate acknowledgement leaves it pending.
-                    cursor.workingCalls.remove(event.id)
-                    let answered = cursor.questions.remove(event.id) != nil || cursor.answerOutput == event.id
-                    cursor.reviewUntil = answered || cursor.asyncQuestions.contains(event.id) ? nil : event.time.addingTimeInterval(1.5)
-                    if cursor.answerOutput == event.id { cursor.answerOutput = nil }
-                case .work:
-                    if !event.id.isEmpty { cursor.workingCalls.insert(event.id) }
-                    cursor.reviewUntil = nil
-                case .enterReview: cursor.reviewMode = true
-                case .exitReview: cursor.reviewMode = false; cursor.reviewUntil = nil
+                    // Asynchronous questions remain pending after their immediate tool acknowledgement.
+                    cursor.questions.remove(event.id)
                 default: break
                 }
                 return
@@ -329,7 +305,7 @@ final class SessionMonitor {
         } else {
             files = files.filter { seen.contains($0.key) }
         }
-        var activity = currentActivity(at: now)
+        var activity = currentActivity()
         activity.began = cutoff != nil && !wasWorking && activity.count > 0
         if activity.count == 0 {
             activity.ending = latest?.kind
@@ -338,23 +314,13 @@ final class SessionMonitor {
         return activity
     }
 
-    // A transient result expires even when Codex is thinking and emits no file events.
-    func currentActivity(at now: Date = Date()) -> Activity {
+    private func currentActivity() -> Activity {
         let active = files.values.filter { $0.active != nil }
         guard !active.isEmpty else { return Activity(status: "Codex 已连接 · 待机") }
         let count = active.count
         if active.contains(where: { !$0.questions.isEmpty || !$0.asyncQuestions.isEmpty }) {
             return Activity(clip: "thinking-wait", count: count, status: "Codex 等你回复 · \(count) 个任务")
         }
-        if active.contains(where: { !$0.workingCalls.isEmpty }) {
-            return Activity(clip: "typing", count: count, status: "Codex 执行操作 · \(count) 个任务")
-        }
-        if active.contains(where: { $0.reviewMode }) {
-            return Activity(clip: "thinking-review", count: count, status: "Codex 检查结果 · \(count) 个任务")
-        }
-        if let deadline = active.compactMap(\.reviewUntil).max(), deadline > now {
-            return Activity(clip: "thinking-review", count: count, reviewDeadline: deadline, status: "Codex 检查结果 · \(count) 个任务")
-        }
-        return Activity(clip: "thinking", count: count, status: "Codex 思考中 · \(count) 个任务")
+        return Activity(clip: "typing", count: count, status: "Codex 工作中 · \(count) 个任务")
     }
 }

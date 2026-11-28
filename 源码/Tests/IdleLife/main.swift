@@ -9,6 +9,11 @@ for _ in 0..<100 {
     last = cycle.last
 }
 
+for hour in [12, 23] {
+    let idleActions = (0..<9).map { _ in life.nextGroundAction(hour: hour) }
+    precondition(idleActions.contains("cheek-rest"))
+}
+
 var now = 0.0
 life.now = { now }
 // Exercise the public dialogue paths, including two independently shuffled rounds.
