@@ -92,27 +92,29 @@ enum DesktopGeometry {
     }
 
     static func queryOnScreenWindows() -> [WindowCandidate] {
-        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
-        guard primaryHeight > 0,
-              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
-            return []
+        autoreleasepool {
+            let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+            guard primaryHeight > 0,
+                  let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+                return []
+            }
+            var out = [WindowCandidate]()
+            out.reserveCapacity(list.count)
+            for entry in list {
+                guard (entry[kCGWindowLayer as String] as? Int) == 0,
+                      let alpha = entry[kCGWindowAlpha as String] as? Double, alpha > 0.15,
+                      let wid = entry[kCGWindowNumber as String] as? Int,
+                      let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
+                      let bounds = entry[kCGWindowBounds as String] as? [String: CGFloat],
+                      let qx = bounds["X"], let qy = bounds["Y"],
+                      let qw = bounds["Width"], let qh = bounds["Height"],
+                      qw > 40, qh > 40 else { continue }
+                let owner = (entry[kCGWindowOwnerName as String] as? String) ?? ""
+                let appKitRect = NSRect(x: qx, y: primaryHeight - (qy + qh), width: qw, height: qh)
+                out.append(WindowCandidate(windowID: wid, ownerPID: pid, ownerName: owner, frame: appKitRect))
+            }
+            return out
         }
-        var out = [WindowCandidate]()
-        out.reserveCapacity(list.count)
-        for entry in list {
-            guard (entry[kCGWindowLayer as String] as? Int) == 0,
-                  let alpha = entry[kCGWindowAlpha as String] as? Double, alpha > 0.15,
-                  let wid = entry[kCGWindowNumber as String] as? Int,
-                  let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
-                  let bounds = entry[kCGWindowBounds as String] as? [String: CGFloat],
-                  let qx = bounds["X"], let qy = bounds["Y"],
-                  let qw = bounds["Width"], let qh = bounds["Height"],
-                  qw > 40, qh > 40 else { continue }
-            let owner = (entry[kCGWindowOwnerName as String] as? String) ?? ""
-            let appKitRect = NSRect(x: qx, y: primaryHeight - (qy + qh), width: qw, height: qh)
-            out.append(WindowCandidate(windowID: wid, ownerPID: pid, ownerName: owner, frame: appKitRect))
-        }
-        return out
     }
 
     // Find the highest exposed ledge close to `seatY` whose unoccluded span contains `centerX`.
@@ -164,6 +166,8 @@ final class SpatialPhysics {
 
     private var fallTimer: Timer?
     private var perchTimer: Timer?
+    private var perchInterval: TimeInterval = 0.25
+    private var stationaryPerchTicks = 0
     private var vx: CGFloat = 0
     private var vy: CGFloat = 0
     private var lastVelSampleTime: TimeInterval = 0
@@ -387,18 +391,31 @@ final class SpatialPhysics {
             y: round(ledge.y - Self.seatOffset * scale)
         )
         if abs(newOrigin.x - currentOrigin.x) >= 1 || abs(newOrigin.y - currentOrigin.y) >= 1 {
+            stationaryPerchTicks = 0
+            if perchInterval > 0.2 { schedulePerchTimer(interval: 0.2, tolerance: 0.05) }
             onStepPosition?(newOrigin)
+        } else {
+            stationaryPerchTicks += 1
+            if stationaryPerchTicks >= 8 && perchInterval < 0.55 {
+                schedulePerchTimer(interval: 0.6, tolerance: 0.2)
+            }
         }
     }
 
-    func startPerchWatch(scale: CGFloat, ownPID: pid_t) {
-        stopPerchWatch()
-        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+    private func schedulePerchTimer(interval: TimeInterval, tolerance: TimeInterval) {
+        perchTimer?.invalidate()
+        perchInterval = interval
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             self?.onPerchTick?()
         }
-        timer.tolerance = 0.08
+        timer.tolerance = tolerance
         perchTimer = timer
         RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func startPerchWatch(scale: CGFloat, ownPID: pid_t) {
+        stationaryPerchTicks = 0
+        schedulePerchTimer(interval: 0.25, tolerance: 0.08)
     }
 
     var onPerchTick: (() -> Void)?
@@ -411,6 +428,7 @@ final class SpatialPhysics {
     func stopPerchWatch() {
         perchTimer?.invalidate()
         perchTimer = nil
+        stationaryPerchTicks = 0
     }
 
     func cancelAll() {

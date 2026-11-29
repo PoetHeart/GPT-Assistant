@@ -6,135 +6,135 @@
 	<dict>
 		<key>Resources/Dragon.icns</key>
 		<data>
-		I/9CmkJehi/Y5UUwl2OVSwOmeL4=
+		7qkR/AhsnB4TMqC35MEeAO6CkDo=
 		</data>
 		<key>Resources/LICENSE.txt</key>
 		<data>
 		yP+FjZdAQE1LfKlJSua/G4m6LqM=
 		</data>
-		<key>Resources/动作/butterfly.png</key>
+		<key>Resources/动作/butterfly.webp</key>
 		<data>
-		zwGPidablk7mTbC9xvMLwBGZ4GQ=
+		ZBJ8pogyHeY8cs6MF+Zun3ZPGlw=
 		</data>
-		<key>Resources/动作/cheek-rest.png</key>
+		<key>Resources/动作/cheek-rest.webp</key>
 		<data>
-		EMTt5ruWtEU2+l0ZsS3NdGGGDQE=
+		Pd2SocwvNNz+mPBQ/ZX5fzG2Srs=
 		</data>
 		<key>Resources/动作/clips.json</key>
 		<data>
 		tWBBAhNoV6fWjO4ilmXuYnIsKDk=
 		</data>
-		<key>Resources/动作/dangling.png</key>
+		<key>Resources/动作/dangling.webp</key>
 		<data>
-		WOWvD+Lmh2bN5cxZkee2yD/Tg0Q=
+		8owYAnt5TLaOdKkbm3he58vci44=
 		</data>
-		<key>Resources/动作/failed.png</key>
+		<key>Resources/动作/failed.webp</key>
 		<data>
-		sciHWdGN0y0tu6hTJrPW1fqpM4A=
+		OkIG9JSJeAELOjoGr8O8zR2KG8U=
 		</data>
-		<key>Resources/动作/falling.png</key>
+		<key>Resources/动作/falling.webp</key>
 		<data>
-		o1aO5x4DfV2q++fLG50oknn/8LI=
+		weg32L9NRSYDt7JXtZR/ylzYQio=
 		</data>
-		<key>Resources/动作/idle.png</key>
+		<key>Resources/动作/idle.webp</key>
 		<data>
-		eoBx0hSYeA4Jhc+sKlXI1S97t9Y=
+		oNv2v1iKVvPHW+JMpLVIQb7kzmk=
 		</data>
-		<key>Resources/动作/jumping.png</key>
+		<key>Resources/动作/jumping.webp</key>
 		<data>
-		9fg+0BhLhLrtN0o4Q+5FCs/kyMk=
+		TZkxQW3Rth84T1LrxfW7VaOai60=
 		</data>
-		<key>Resources/动作/landing.png</key>
+		<key>Resources/动作/landing.webp</key>
 		<data>
-		ZD3JmApJglX+AP202rxObENsG5s=
+		3aZdcTF4vRTxRxM/l1lD1dbCFdk=
 		</data>
-		<key>Resources/动作/napping.png</key>
+		<key>Resources/动作/napping.webp</key>
 		<data>
-		Dn7hgi07zYKvafrqx39Kql4vNLY=
+		XG1RDFd0haaSMw1DPcyQ7F1nwkA=
 		</data>
-		<key>Resources/动作/peek-left.png</key>
+		<key>Resources/动作/peek-left.webp</key>
 		<data>
-		TjJnhgkMJVxxj2ftgfdzz8Gu/xo=
+		J0SgdEzIedHzeEwYp91rL//cAV8=
 		</data>
-		<key>Resources/动作/peek-right.png</key>
+		<key>Resources/动作/peek-right.webp</key>
 		<data>
-		xs3WzHWr+x4UQbLSERXVY1hYd84=
+		O+KFCifImKVlFafS18FrTksvCIo=
 		</data>
-		<key>Resources/动作/perch-dangle.png</key>
+		<key>Resources/动作/perch-dangle.webp</key>
 		<data>
-		j8krNwI3vn5oE+wsyxwMbSPTT+8=
+		FiSBMrEHCXl4cjtMCBp2SImH2AU=
 		</data>
-		<key>Resources/动作/perch-read.png</key>
+		<key>Resources/动作/perch-read.webp</key>
 		<data>
-		WZO/96SHXwNbp09FvOhuevnC6pQ=
+		bUAoq+kyxigzFd5bkvnqWboIwJQ=
 		</data>
-		<key>Resources/动作/reading.png</key>
+		<key>Resources/动作/reading.webp</key>
 		<data>
-		WIyosmgu2PxiT+MB9z1PrQbJXgE=
+		EFyrl3tXs0QaRmVIRokA7avYxSI=
 		</data>
-		<key>Resources/动作/review.png</key>
+		<key>Resources/动作/review.webp</key>
 		<data>
-		UWDX1L11XacvDR80JqJzGPsyD0c=
+		LfJl/P1gBJp8loY+Y8DeVWmddUY=
 		</data>
-		<key>Resources/动作/running-left.png</key>
+		<key>Resources/动作/running-left.webp</key>
 		<data>
-		VPV2xqW3+MOMnXE5F2nrlCc/r00=
+		h5eJ/H4N0Hcp7ZFzq1ccbXB950Y=
 		</data>
-		<key>Resources/动作/running-right.png</key>
+		<key>Resources/动作/running-right.webp</key>
 		<data>
-		FESaVd27bC2T5DOWjJAvEb50060=
+		fLavwOP+ivA0ld/FYUXiFfBv50E=
 		</data>
-		<key>Resources/动作/stretching.png</key>
+		<key>Resources/动作/stretching.webp</key>
 		<data>
-		4qXFY9rAaRTlrpv4EGxzj28nGEs=
+		jqwPhlPo/JqyvLIgNRTskCyZvSE=
 		</data>
-		<key>Resources/动作/tail-groom.png</key>
+		<key>Resources/动作/tail-groom.webp</key>
 		<data>
-		j7Ipk1ZGG6hg9h3ikoddAgBv+zk=
+		6YvMFsY4XFrNoNg+N6qH4VQiswU=
 		</data>
-		<key>Resources/动作/tail-hug.png</key>
+		<key>Resources/动作/tail-hug.webp</key>
 		<data>
-		sNzHspTdLjsItG5febplZgIps88=
+		pFBaiwZNMov3Ms8yH2W+VGPzkas=
 		</data>
-		<key>Resources/动作/tea.png</key>
+		<key>Resources/动作/tea.webp</key>
 		<data>
-		IoCYvXjdBqSqFe90RjYOztMYydw=
+		T+J6pO7n2Ofh9PVd3Ucht+HZaQg=
 		</data>
-		<key>Resources/动作/thinking-review.png</key>
+		<key>Resources/动作/thinking-review.webp</key>
 		<data>
-		1W0Rdu6MWcn+A9IzblwRdM+adOo=
+		MuWVl4IQAdD9yklY4PdTjza5adc=
 		</data>
-		<key>Resources/动作/thinking-wait.png</key>
+		<key>Resources/动作/thinking-wait.webp</key>
 		<data>
-		E0nPagnOXDYgyc3O53mjhRChyTw=
+		CavpzqmWR3yt2ykBdkDrhbxOboU=
 		</data>
-		<key>Resources/动作/thinking.png</key>
+		<key>Resources/动作/thinking.webp</key>
 		<data>
-		5hdM3mlWbvVglJtYapQB9Twa8KE=
+		IfkRA4ozpMBCSGCM5+iwuxUA2pc=
 		</data>
-		<key>Resources/动作/typing.png</key>
+		<key>Resources/动作/typing.webp</key>
 		<data>
-		9+WRfMHGqqgT+oFX+qxBIUFWlk8=
+		GWFk2S+LnyuShttb2qCVLFojcwM=
 		</data>
-		<key>Resources/动作/waiting.png</key>
+		<key>Resources/动作/waiting.webp</key>
 		<data>
-		UU/p77/RdlgUi+is645tJG/rhMI=
+		T5/qoXM/+gSrWcy5UUbHJMu3r00=
 		</data>
-		<key>Resources/动作/walking-left.png</key>
+		<key>Resources/动作/walking-left.webp</key>
 		<data>
-		IPyX5iLkDy0QM1MRCWNiX9n242c=
+		uDOvKkRz1o/RNz/VUeWb16mrKFQ=
 		</data>
-		<key>Resources/动作/walking-right.png</key>
+		<key>Resources/动作/walking-right.webp</key>
 		<data>
-		bTeZQB7pPSQnrZH72lmEUzUMBrU=
+		ysB1KSSGwLHlinTxO/bTiBlk+aU=
 		</data>
-		<key>Resources/动作/waving.png</key>
+		<key>Resources/动作/waving.webp</key>
 		<data>
-		RjygXqG7xIq95pbRF4lLd9K7YlA=
+		Wl0DUUQijEziPmPmB/qLcAEa+Y0=
 		</data>
-		<key>Resources/动作/yawning.png</key>
+		<key>Resources/动作/yawning.webp</key>
 		<data>
-		xZDNhlbjutzlW1TUM+ORX4GN9hs=
+		eIPOENZpE9+E5XUi4tmh9nB0NG8=
 		</data>
 		<key>Resources/感谢对方提供素材.txt</key>
 		<data>
@@ -147,7 +147,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			JgPxO9newo2N1dDooyYmkP54Uf8C8tNj47fUyhyk6Yk=
+			SgLM1hgzpb3mloLWy64VJ9+ZVKxxBzBxRjiJXuAj/Qw=
 			</data>
 		</dict>
 		<key>Resources/LICENSE.txt</key>
@@ -157,18 +157,18 @@
 			xThmXKiDlNZmVSWO/ZCAzOAiGiBfEUnwtOsinti4e28=
 			</data>
 		</dict>
-		<key>Resources/动作/butterfly.png</key>
+		<key>Resources/动作/butterfly.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			UAJeaApi5jVrxCEqSPehH0N6zPDaZPSkSdKdIo/x+4k=
+			gsLnbEg0VV9yLrgv2ceRVZw8LUJ1vQTMKQIXiy5GSQU=
 			</data>
 		</dict>
-		<key>Resources/动作/cheek-rest.png</key>
+		<key>Resources/动作/cheek-rest.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			Cn4vHBW49S06VXCwF0Xk1VkFladDyBZbs29gJ81fmRw=
+			qeoA3+kQ9tzljLpkEeepWaLE3hYDHlXvy6CxXDQdFpk=
 			</data>
 		</dict>
 		<key>Resources/动作/clips.json</key>
@@ -178,200 +178,200 @@
 			XO82ntxOhpCnwRiggqy/Xysigb0Vxf3F0HpiDlvnBz4=
 			</data>
 		</dict>
-		<key>Resources/动作/dangling.png</key>
+		<key>Resources/动作/dangling.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ymmMo1CyaRB2vBmOWgCJKqsFrHVbDXNIIjjCk+0iPgM=
+			uVoWCUEsMPdBhriJoVy0Ah5tYB6543n98JMOvH7Qwz4=
 			</data>
 		</dict>
-		<key>Resources/动作/failed.png</key>
+		<key>Resources/动作/failed.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			nYw9MbSOPkG2tPiF5BNjR43NCpaPU14uJQWsp1FMmbY=
+			xPofMveSQe4DW4DjmI6m8MYtva7TczF6nZQIk4M0YPc=
 			</data>
 		</dict>
-		<key>Resources/动作/falling.png</key>
+		<key>Resources/动作/falling.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			YvQmTCL/KFiyqvGu6QGeeJyRNhqLOx4LFmKzR1XPgas=
+			cfr6WNu6DxaL/OvY0qDXtgl8pR4QCjGomw9dvEvgOVY=
 			</data>
 		</dict>
-		<key>Resources/动作/idle.png</key>
+		<key>Resources/动作/idle.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			2PjJTgtuznUePaD/3A5KyNJi2IlAwuITKLyzG31J5Pc=
+			V7zqWK5sUpoyKuFV2P/ma2oVqzwshe0ccMowZr8rcUY=
 			</data>
 		</dict>
-		<key>Resources/动作/jumping.png</key>
+		<key>Resources/动作/jumping.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			EpHHbZpeJXT5JcNlSduciD3bH0GbQHVk4t144xnseXg=
+			q3+prrU4qZh+cqA8d9jAz3YHM/H4Mv+w6esZvNAq3hs=
 			</data>
 		</dict>
-		<key>Resources/动作/landing.png</key>
+		<key>Resources/动作/landing.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			PyxTNqxgTH1G26gvCTrlQM9N0afmxaSEguxrVF3CaAI=
+			JJCL742UDUKi6raJIUTlFGB3PsVntpTfkoSG06XoGOs=
 			</data>
 		</dict>
-		<key>Resources/动作/napping.png</key>
+		<key>Resources/动作/napping.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ZA64IjgZpZsgMIEkVjaErudtC/UQXbVXapOOJvIupUg=
+			T279mwE21iwIuDOXauX3TekOpsAyCKUuecDRDetJ2C4=
 			</data>
 		</dict>
-		<key>Resources/动作/peek-left.png</key>
+		<key>Resources/动作/peek-left.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			UXKJKHw+Q/xr7yML4DXy9EPLAWIE6wXAF5AcNfHlFbY=
+			xP8h5l+FUpIUAiUdfCK0C+r9mTRMngnQft5QuPpl298=
 			</data>
 		</dict>
-		<key>Resources/动作/peek-right.png</key>
+		<key>Resources/动作/peek-right.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			L7uFaIDeTWeCmVp8HlvTJp5PnFnyxkyVq9q1YIFT+Rw=
+			bZvFAikM8KnE7WMmiViAYR5a+7WNQLK9QXwmI/s/m2o=
 			</data>
 		</dict>
-		<key>Resources/动作/perch-dangle.png</key>
+		<key>Resources/动作/perch-dangle.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ODxTNCkrNvWSKe7kf+FravJ/qo9PpL9XwKjaVtDqyjA=
+			+GLbXuOaE5lPB6Hw+2b2oTqhthLW7DCNPiCvZSQgZ5s=
 			</data>
 		</dict>
-		<key>Resources/动作/perch-read.png</key>
+		<key>Resources/动作/perch-read.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			mTwmU56Fc6e6Z89CelDwPOZg8/vU03e9fyqz/qgqvQ0=
+			ceq1adPCRexclfmFRlFd/fDLKtwZGNWZYEExTLmIkVQ=
 			</data>
 		</dict>
-		<key>Resources/动作/reading.png</key>
+		<key>Resources/动作/reading.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			9MacGfrcHQJ1C7fn0z8V+KcBtkjg9hLDyoHDl4RsYn4=
+			4n18I3QANW8iUhH7D9SKy2hWBIr1ipO7W66898i+FzI=
 			</data>
 		</dict>
-		<key>Resources/动作/review.png</key>
+		<key>Resources/动作/review.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			E4fzmRmFORm2Xel8ZpqqseKr7rEvFD57vUewQ79Rzng=
+			EmuZ/eW9UZfRZKtQkZ8PbxRwj9/hDPPx6CDN6aKuM48=
 			</data>
 		</dict>
-		<key>Resources/动作/running-left.png</key>
+		<key>Resources/动作/running-left.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			OKYGI/qf5/nYiAfWY2Tjo0NIJTI9f+DrGU7lCduGrpY=
+			gPIl6K8mmDGYcSBnl6wtiPZLucoeDVTAB1BmpMI52io=
 			</data>
 		</dict>
-		<key>Resources/动作/running-right.png</key>
+		<key>Resources/动作/running-right.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			O3w6mI20uq0HHxumxoaOExWTWKg0iewvl4+NgIS5BQY=
+			PYArV62IgXGl9rXo73D0YPIQABrgsaqiMS0Y2TKd83k=
 			</data>
 		</dict>
-		<key>Resources/动作/stretching.png</key>
+		<key>Resources/动作/stretching.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			5lCkQnNxEvyZ5oCrqiEcJl9MukfQ+9877VYsYsSBnUM=
+			nz0/Z6qmgkwBGrByp0dd2iRyBmTcMRAkSAJLiIkUsSI=
 			</data>
 		</dict>
-		<key>Resources/动作/tail-groom.png</key>
+		<key>Resources/动作/tail-groom.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			8V0vIUXKbznRFr0jGohDax2Xhvm6h7GkJh6bW/OdJWg=
+			cl2oSA5cqj+depsFlHU0wU8thJrtGvatPJaTsBHPaGE=
 			</data>
 		</dict>
-		<key>Resources/动作/tail-hug.png</key>
+		<key>Resources/动作/tail-hug.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			qqruKSS5nh+VoWqYSElRtvKSN3Ux5KQtuTJErIl9z3c=
+			di7AAVO96iTgzsSuJyF69sBlI4sVhoUZqGnckA9b4jM=
 			</data>
 		</dict>
-		<key>Resources/动作/tea.png</key>
+		<key>Resources/动作/tea.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			5m1xOkrha2dojpPDGSlJMqn1ODlGKCvyP3oEgv4POGI=
+			kNzPSfsMr2CwFXJyrjCioaqPBrv6YN9WVTmHhIna2Qk=
 			</data>
 		</dict>
-		<key>Resources/动作/thinking-review.png</key>
+		<key>Resources/动作/thinking-review.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			Qn6wrk9Tp3SulXlBBlJOjvrtSZKewZaWJbov8KIHNgQ=
+			Ixi6GeeDV00kDUuMq3WhBt9FiSQOYo3Vx5IY830OeiY=
 			</data>
 		</dict>
-		<key>Resources/动作/thinking-wait.png</key>
+		<key>Resources/动作/thinking-wait.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			kR9V6cvobZkQSFpjuAs2ive0fABwGSxm5uywAelhho4=
+			8G+wHQLI9avYtPTWyGlbIhG0JUD+SRC4zqcB98wJRKk=
 			</data>
 		</dict>
-		<key>Resources/动作/thinking.png</key>
+		<key>Resources/动作/thinking.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			D1ij5U6vU2VDQOPSCCUp6Mm8il4WszH1xfHPV4NRlgc=
+			qDo4oq+jaBHlJjf+2v893i1j0LCzLg+qUI+Hu7qoD0g=
 			</data>
 		</dict>
-		<key>Resources/动作/typing.png</key>
+		<key>Resources/动作/typing.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			dAXZw6Bj9sFJrkkWOSq6IjfKPABeEYKRZD+a52LOsjw=
+			dXIVWa1ufJN9ng+aL3dMnKvADDVETjbchKBEZHKTYVs=
 			</data>
 		</dict>
-		<key>Resources/动作/waiting.png</key>
+		<key>Resources/动作/waiting.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			4t5a2Mq6XaTOiZm0vAmqW/DQUgPLDRaLXiFICcTRfmo=
+			NAbchCiAioUcJq6aZJw1Nzf7qM2H9IBpnRY647ty3GM=
 			</data>
 		</dict>
-		<key>Resources/动作/walking-left.png</key>
+		<key>Resources/动作/walking-left.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			wk899N2wDBjjQmxJeE5O23+iT4ZFC6Ad+AXOT2IQB8s=
+			9qLPvijEd7qSOEWcUyf7/jm0odPOGiqhsYCX8CtpjzA=
 			</data>
 		</dict>
-		<key>Resources/动作/walking-right.png</key>
+		<key>Resources/动作/walking-right.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ftYUGgP/Q5JzeJuQTlDXxIyj4Nuhy1Ulg5/q8KnWFIg=
+			bb9wckFT7lYQsL9ol4tuMC4O6j1/mYyu17G2w5axuj0=
 			</data>
 		</dict>
-		<key>Resources/动作/waving.png</key>
+		<key>Resources/动作/waving.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			2Ingd4CW06U/MB8G6HyaisBSQ4WZqRAo2XIFWZirA4M=
+			ahx1+L4VRciQn8ktzRC3bi7J6B6FkA+UUzF6fw0chq8=
 			</data>
 		</dict>
-		<key>Resources/动作/yawning.png</key>
+		<key>Resources/动作/yawning.webp</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			Lb2m5C91t0CvZE6qRsFJLIe6yMdAvcf8ogMDspIPDKs=
+			TubqR/NhnMQ5Y7aVuj0Q0gD/qhDALfz+dnvwkgADpKE=
 			</data>
 		</dict>
 		<key>Resources/感谢对方提供素材.txt</key>

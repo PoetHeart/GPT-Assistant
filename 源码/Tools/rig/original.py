@@ -14,9 +14,9 @@ from build import ACTIONS, ROOT, between, motion_path, pack, premult, straight
 
 MASTER = ROOT / "素材/原版"
 OUT = MASTER / "动作"
-# The original pet uses the shared 164 × 192 stage at 150% of its logical scale.
-SCALE = 4.5
-WIDTH, HEIGHT = 738, 864
+# The original pet uses the shared 164 × 192 stage at 150% of its logical scale (246 × 288 pt = 492 × 576 px @2x Retina).
+SCALE = 3.0
+WIDTH, HEIGHT = round(164 * SCALE), round(192 * SCALE)
 SEATED = {"typing", "thinking", "thinking-review", "thinking-wait", "review", "waiting", "cheek-rest"}
 
 # Each entry is a sheet, generated contact drawings (0–3 in A, 4–7 in B),
@@ -94,14 +94,14 @@ def place(action, source, index, height):
     ratio = min(height * SCALE / im.height, 154 * SCALE / im.width)
     w, h = round(im.width * ratio), round(im.height * ratio)
     frame = Image.new("RGBA", (WIDTH, HEIGHT))
-    frame.paste(im.resize((w, h), Image.Resampling.LANCZOS), ((WIDTH - w) // 2, HEIGHT - h - 18))
+    frame.paste(im.resize((w, h), Image.Resampling.LANCZOS), ((WIDTH - w) // 2, HEIGHT - h - round(4 * SCALE)))
     return np.array(frame)
 
 
 def lock_seat(image, anchor):
     # Use one photographed skirt and feet for every task frame. The short blend
     # begins below both hands and the keyboard; preserve premultiplied alpha.
-    band = np.clip((np.arange(HEIGHT, dtype=np.float32) - 585) / 12, 0, 1)[:, None, None]
+    band = np.clip((np.arange(HEIGHT, dtype=np.float32) - 130 * SCALE) / (2.7 * SCALE), 0, 1)[:, None, None]
     return straight(premult(image) * (1 - band) + premult(anchor) * band)
 
 
@@ -118,7 +118,7 @@ def layers(frames, action):
     }
     if action in SEATED:
         # The feet, tail tip and skirt below this line use the common seated drawing.
-        lower = (604 - y) / h
+        lower = (round(134.2 * SCALE) - y) / h
         polygons["hem"] = [(0, lower), (1, lower), (1, 1), (0, 1)]
     if action == "idle":
         polygons["buddy"] = [(.79,.11),(.98,.11),(.98,.20),(.79,.20)]
@@ -163,7 +163,7 @@ def build_clip(action):
         ms.append(hold - transition)
         if not transition:
             continue
-        steps = min(6, max(2, round(transition * 60 / 1000) - 1))
+        steps = 3 if action.startswith(("walking", "running")) or action in ("jumping", "landing", "typing") else 2
         edge = (left, right, steps)
         if edge not in edges:
             reverse = edges.get((right, left, steps))
@@ -173,12 +173,14 @@ def build_clip(action):
                 edges[edge] = list(range(len(poses), len(poses)+steps))
                 a, b = poses[left], poses[right]
                 silhouette = np.maximum(a[:, :, 3], b[:, :, 3])
-                envelope = cv2.dilate((silhouette > 8).astype("uint8"), np.ones((11, 11), np.uint8))
+                ksize = max(5, round(2.5 * SCALE) | 1)
+                envelope = cv2.dilate((silhouette > 8).astype("uint8"), np.ones((ksize, ksize), np.uint8))
+                seat_cut = round(132.9 * SCALE)
                 for inbetween in between(a, b, steps):
                     # Flow at transparent margins can extrapolate a detached shoe or hem.
                     inbetween[:, :, 3] *= envelope
                     if action in SEATED:
-                        inbetween[598:] = anchor[598:]
+                        inbetween[seat_cut:] = anchor[seat_cut:]
                     poses.append(inbetween)
         frames.extend(edges[edge])
         ms.extend(round((j+1)*transition/steps) - round(j*transition/steps) for j in range(steps))
@@ -196,11 +198,11 @@ def make_masters():
     with tempfile.TemporaryDirectory() as tmp:
         icons = Path(tmp)/"Dragon.iconset"
         icons.mkdir()
-        for points in [16, 32, 128, 256, 512]:
+        for points in [16, 32, 128, 256]:
             for scale in [1, 2]:
                 n = points * scale
                 suffix = "@2x" if scale == 2 else ""
-                head.resize((n,n), Image.Resampling.LANCZOS).save(icons/f"icon_{points}x{points}{suffix}.png")
+                head.resize((n,n), Image.Resampling.LANCZOS).save(icons/f"icon_{points}x{points}{suffix}.png", optimize=True)
         subprocess.run(["iconutil", "-c", "icns", str(icons), "-o", str(MASTER/"Dragon.icns")], check=True)
 
 

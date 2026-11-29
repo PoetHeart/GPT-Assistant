@@ -1,6 +1,7 @@
 import AppKit
 import QuartzCore
 import ImageIO
+import Darwin
 
 private struct ClipSpec: Decodable {
     let box: NSRect
@@ -92,10 +93,10 @@ final class Motion: NSObject, CAAnimationDelegate {
             if suspended {
                 lifeDeadline = nil
                 cancel()
-                if loaded != "idle" {
-                    layer.contents = cachedIdle
-                    loaded = cachedIdle == nil ? "" : "idle"
-                }
+                rig?.suspend()
+                layer.contents = nil
+                loaded = ""
+                malloc_zone_pressure_relief(nil, 0)
             } else {
                 play(resting())
             }
@@ -136,56 +137,75 @@ final class Motion: NSObject, CAAnimationDelegate {
     }
 
     static func loadSprite(at file: URL, columns: Int, box: NSRect) -> CGImage? {
-        let boxW = Int(box.width.rounded()), boxH = Int(box.height.rounded())
-        guard columns > 0, boxW > 0, boxH > 0,
-              let src = CGImageSourceCreateWithURL(file as CFURL, nil),
-              let raw = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
-              raw.height >= boxH, raw.height % boxH == 0 else { return nil }
-        let scale = raw.height / boxH
-        guard raw.width == boxW * columns * scale else { return nil }
-        guard scale == 1 && boxW == 192 && boxH == 208 else { return raw }
-        let w = raw.width, h = raw.height
-        let space = raw.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
-        guard let ctx = CGContext(
-            data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ), let pixels = ctx.data?.assumingMemoryBound(to: UInt32.self) else { return raw }
-        ctx.draw(raw, in: CGRect(x: 0, y: 0, width: w, height: h))
-        let bytes = UnsafeMutableRawPointer(pixels).assumingMemoryBound(to: UInt8.self)
-        for i in 0..<(w * h) where bytes[i &* 4 &+ 3] < 16 { pixels[i] = 0 }
-        return ctx.makeImage() ?? raw
+        autoreleasepool {
+            let boxW = Int(box.width.rounded()), boxH = Int(box.height.rounded())
+            let opts: CFDictionary = [
+                kCGImageSourceShouldCache: false,
+                kCGImageSourceShouldCacheImmediately: true
+            ] as CFDictionary
+            guard columns > 0, boxW > 0, boxH > 0,
+                  let src = CGImageSourceCreateWithURL(file as CFURL, nil),
+                  let raw = CGImageSourceCreateImageAtIndex(src, 0, opts),
+                  raw.height >= boxH, raw.height % boxH == 0 else { return nil }
+            let scale = raw.height / boxH
+            guard raw.width == boxW * columns * scale else { return nil }
+            guard scale == 1 && boxW == 192 && boxH == 208 else { return raw }
+            let w = raw.width, h = raw.height
+            let space = raw.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
+            guard let ctx = CGContext(
+                data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ), let pixels = ctx.data?.assumingMemoryBound(to: UInt32.self) else { return raw }
+            ctx.draw(raw, in: CGRect(x: 0, y: 0, width: w, height: h))
+            let bytes = UnsafeMutableRawPointer(pixels).assumingMemoryBound(to: UInt8.self)
+            for i in 0..<(w * h) where bytes[i &* 4 &+ 3] < 16 { pixels[i] = 0 }
+            return ctx.makeImage() ?? raw
+        }
+    }
+
+    private func spriteURL(for clip: String) -> URL {
+        let webp = folder.appendingPathComponent(clip + ".webp")
+        if FileManager.default.fileExists(atPath: webp.path) { return webp }
+        return folder.appendingPathComponent(clip + ".png")
     }
 
     private func loadAndBind(_ clip: String, spec: ClipSpec) -> Bool {
-        if let rig, rig.contains(clip) {
-            guard rig.load(clip) else { return false }
-            if box != spec.box { box = spec.box; onBoxChange?(spec.box) }
-            layer.contents = nil
-            loaded = clip
-            return true
-        }
-        rig?.clear()
-        if loaded != clip {
-            let img: CGImage
-            if clip == "idle", let cached = cachedIdle {
-                img = cached
-            } else {
-                let file = folder.appendingPathComponent(clip + ".png")
-                guard let decoded = Self.loadSprite(at: file, columns: spec.columns, box: spec.box) else { return false }
-                if clip == "idle" { cachedIdle = decoded }
-                img = decoded
+        autoreleasepool {
+            if let rig, rig.contains(clip) {
+                layer.contents = nil
+                guard rig.load(clip) else { return false }
+                if box != spec.box { box = spec.box; onBoxChange?(spec.box) }
+                loaded = clip
+                return true
             }
-            if box != spec.box {
+            rig?.clear()
+            if loaded != clip {
+                let hadNonIdle = !loaded.isEmpty && loaded != "idle"
+                layer.contents = nil
+                if hadNonIdle { malloc_zone_pressure_relief(nil, 0) }
+
+                let img: CGImage
+                if clip == "idle", let cached = cachedIdle {
+                    img = cached
+                } else {
+                    let file = spriteURL(for: clip)
+                    guard let decoded = Self.loadSprite(at: file, columns: spec.columns, box: spec.box) else { return false }
+                    if clip == "idle" { cachedIdle = decoded }
+                    img = decoded
+                    malloc_zone_pressure_relief(nil, 0)
+                }
+                if box != spec.box {
+                    box = spec.box
+                    onBoxChange?(spec.box)
+                }
+                layer.contents = img
+                loaded = clip
+            } else if box != spec.box {
                 box = spec.box
                 onBoxChange?(spec.box)
             }
-            layer.contents = img
-            loaded = clip
-        } else if box != spec.box {
-            box = spec.box
-            onBoxChange?(spec.box)
+            return true
         }
-        return true
     }
 
     func play(_ requestedClip: String) {
@@ -250,7 +270,11 @@ final class Motion: NSObject, CAAnimationDelegate {
         }
         let delay = min(lowPower ? 10.0 : 4.0, max(0, (lifeDeadline ?? .infinity) - now))
         if rig?.contains("idle") == true {
-            rig?.animate(frames: [spec.frames[0]], times: [0, 1], duration: 3.2, repeats: true)
+            if lowPower {
+                rig?.restStatic(frame: spec.frames[0])
+            } else {
+                rig?.animate(clip: "idle", frames: [spec.frames[0]], times: [0, 1], duration: 3.2, repeats: true)
+            }
         }
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             guard let self, !self.suspended, self.resting() == "idle" else { return }
@@ -273,25 +297,41 @@ final class Motion: NSObject, CAAnimationDelegate {
 
     private func runKeyframes(frames: [Int], ms: [Int], columns: Int, repeating: Bool, phase: Phase) {
         guard !frames.isEmpty, frames.count == ms.count else { return }
+        let total = Double(ms.reduce(0, +))
+        let duration = total / 1000 * (lowPower && (repeating || name == "idle") ? 1.6 : 1)
+        var time = 0.0
+        let times = ms.map { stepMs -> NSNumber in
+            defer { time += Double(stepMs) }
+            return NSNumber(value: time / total)
+        } + [1]
+
+        if rig?.contains(loaded) == true {
+            rig?.animate(clip: name, frames: frames, times: times, duration: duration, repeats: repeating)
+            if repeating {
+                layer.removeAnimation(forKey: "motion")
+                return
+            }
+            let completion = CABasicAnimation(keyPath: "opacity")
+            completion.fromValue = 1.0
+            completion.toValue = 1.0
+            completion.duration = duration
+            completion.setValue(generation, forKey: "generation")
+            completion.setValue(phase.rawValue, forKey: "phase")
+            completion.delegate = self
+            layer.add(completion, forKey: "motion")
+            return
+        }
+
         let unitWidth = 1 / Double(columns)
         layer.contentsRect = CGRect(x: Double(frames[0]) * unitWidth, y: 0, width: unitWidth, height: 1)
 
         let anim = CAKeyframeAnimation(keyPath: "contentsRect")
-        let total = Double(ms.reduce(0, +))
-        var time = 0.0
-        let times = ms.map { duration -> NSNumber in
-            defer { time += Double(duration) }
-            return NSNumber(value: time / total)
-        }
         let rects = frames.map { NSValue(rect: NSRect(x: Double($0) * unitWidth, y: 0, width: unitWidth, height: 1)) }
         anim.values = rects + [rects.last!]
-        anim.keyTimes = times + [1]
+        anim.keyTimes = times
         anim.calculationMode = .discrete
-        anim.duration = total / 1000 * (lowPower && (repeating || name == "idle") ? 1.6 : 1)
-
-        if rig?.contains(loaded) == true {
-            rig?.animate(frames: frames, times: times + [1], duration: anim.duration, repeats: repeating)
-        }
+        anim.duration = duration
+        anim.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 60, preferred: repeating ? 30 : 30)
         if repeating {
             anim.repeatCount = .infinity
         } else {

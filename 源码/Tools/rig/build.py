@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 MASTER = ROOT / "素材/机装母版"
 ART = MASTER / "原画"
 OUT = ROOT / "素材/机装动作"
-S = 3
+S = 2
 W, H = 164*S, 192*S
 cv2.setNumThreads(2)
 # source, hand-drawn keys, hold durations (ms), target height (logical points)
@@ -201,19 +201,62 @@ def between(a,b,count):
         result.append(straight(dominant*(1-agree)+(aa*(1-t)+bb*t)*agree))
     return result
 
+def best_grid(count, tile_w, tile_h):
+    best = (min(4, count), math.ceil(count / min(4, count)))
+    best_score = (10**9, 10**9)
+    for cols in range(1, min(count, 6) + 1):
+        rows = math.ceil(count / cols)
+        if cols * tile_w > 4096 or rows * tile_h > 4096:
+            continue
+        cells = cols * rows
+        aspect = abs(cols * tile_w - rows * tile_h)
+        score = (cells, aspect)
+        if score < best_score:
+            best_score = score
+            best = (cols, rows)
+    return best
+
+def deduplicate_crops(crops):
+    unique = []
+    unique_pm = []
+    mapping = []
+    for crop in crops:
+        a = crop[:, :, 3:4].astype(np.uint16)
+        pm = np.empty_like(crop, dtype=np.int16)
+        pm[:, :, :3] = ((crop[:, :, :3].astype(np.uint16) * a + 127) // 255).astype(np.int16)
+        pm[:, :, 3] = crop[:, :, 3].astype(np.int16)
+        matched = None
+        for idx, ref in enumerate(unique_pm):
+            diff = np.abs(pm - ref)
+            max_d = int(diff.max())
+            if max_d <= 2 or (max_d <= 5 and float(diff.mean()) < 0.25):
+                matched = idx
+                break
+        if matched is None:
+            matched = len(unique)
+            unique.append(crop)
+            unique_pm.append(pm)
+        mapping.append(matched)
+    return unique, mapping
+
 def pack(role,images,action,output=OUT,scale=S):
     a=np.maximum.reduce([im[:,:,3] for im in images])
     yy,xx=np.where(a>0)
     if not yy.size:return None
     x,y=int(xx.min()),int(yy.min());w,h=int(xx.max())+1-x,int(yy.max())+1-y
+    crops=[im[y:y+h,x:x+w] for im in images]
+    unique_crops,mapping=deduplicate_crops(crops)
     # One extruded transparent margin prevents sampling the neighboring atlas cell.
-    tiles=[Image.fromarray(im[y:y+h,x:x+w]) for im in images]
-    cols=min(4,len(tiles));rows=math.ceil(len(tiles)/cols)
+    tiles=[Image.fromarray(c) for c in unique_crops]
+    cols,rows=best_grid(len(tiles),w+2,h+2)
     atlas=Image.new("RGBA",(cols*(w+2),rows*(h+2)))
     for i,tile in enumerate(tiles):atlas.paste(tile,((i%cols)*(w+2)+1,(i//cols)*(h+2)+1))
     rel=f"{action}/{role}.webp";path=output/rel;path.parent.mkdir(parents=True,exist_ok=True)
-    atlas.save(path,format="WEBP",quality=94,method=4,alpha_quality=100)
-    return dict(role=role,file=rel,rect=[(x-1)/scale,(y-1)/scale,(w+2)/scale,(h+2)/scale],grid=[cols,rows],path=motion_path(role,action))
+    atlas.save(path,format="WEBP",quality=90,method=6,alpha_quality=95)
+    entry=dict(role=role,file=rel,rect=[(x-1)/scale,(y-1)/scale,(w+2)/scale,(h+2)/scale],grid=[cols,rows],path=motion_path(role,action))
+    if len(tiles)>1 and mapping!=list(range(len(images))):
+        entry["cells"]=mapping
+    return entry
 
 def accessory(action,role,index,x,y,width):
     im,_,_=cut("props",index)
@@ -254,13 +297,16 @@ def build(action):
     for n,(i,hold) in enumerate(zip(sequence,holds)):
         j=sequence[(n+1)%len(sequence)]
         last=action=="landing" and n==len(sequence)-1
-        steps=0 if i==j or last else (4 if action.startswith(("walking","running")) or action in ("jumping","landing","typing") else 3)
+        steps=0 if i==j or last else (3 if action.startswith(("walking","running")) or action in ("jumping","landing","typing") else 2)
         tween=min(round(hold*.62),150) if steps else 0
         frames.append(indices[i]);ms.append(hold-tween)
         if steps:
             if (i,j) not in edges:
-                extras=between(draws[i][0],draws[j][0],steps)
-                edges[i,j]=list(range(len(poses),len(poses)+steps));poses+=extras
+                if (j,i) in edges and len(edges[j,i])==steps:
+                    edges[i,j]=edges[j,i][::-1]
+                else:
+                    extras=between(draws[i][0],draws[j][0],steps)
+                    edges[i,j]=list(range(len(poses),len(poses)+steps));poses+=extras
             for k,cell in enumerate(edges[i,j]):
                 frames.append(cell);ms.append(round((k+1)*tween/steps)-round(k*tween/steps))
     # Shared cut lines throughout a clip avoid seam drift during a drawn pose change.
